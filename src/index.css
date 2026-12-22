@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@theme {
+  /* Match customer storefront (michael-fashion-hub) */
+  --font-sans: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+
+  /* Customer palette (kept under existing token names for compatibility) */
+  --color-paper: #faf7f2;
+  --color-ivory: #f3eee6;
+  --color-ivory-deep: #e8e0d6; /* sand */
+  --color-ink: #141210;
+  --color-ink-soft: #3d3731;
+  --color-muted: #6e665e;
+  --color-gold: #8d6b3f; /* brass */
+  --color-gold-dark: #755533;
+  --color-gold-light: #efe6d8;
+  --color-line: #e3dbd1;
+  --color-line-strong: #d4c8b8;
+  --color-espresso: #1b1714;
+
+  /* Semantic (kept, tuned to sit with the palette) */
+  --color-success: #3f7a5a;
+  --color-success-bg: #edf5f0;
+  --color-danger: #a14a42;
+  --color-danger-bg: #fbefee;
+  --color-warning: #9a6b18;
+  --color-warning-bg: #fdf4e3;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: #1b1714;
+    color: #f3eee6;
+  }
+
+  * {
+    border-color: var(--color-line);
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button,
+  a,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .mfh-card {
+    @apply border border-line bg-white shadow-[0_1px_2px_rgba(20,18,16,0.03)];
+  }
+
+  .mfh-input {
+    @apply w-full border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 outline-none transition focus:border-gold focus:ring-1 focus:ring-gold/30 disabled:cursor-not-allowed disabled:bg-ivory/70;
+  }
+
+  .mfh-label {
+    @apply mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-muted;
+  }
+
+  .mfh-heading {
+    @apply font-display text-4xl font-medium tracking-[-0.02em] text-ink;
+  }
+
+  .mfh-subheading {
+    @apply font-display text-2xl font-medium text-ink;
+  }
+
+  .mfh-eyebrow {
+    @apply text-[10px] font-semibold uppercase tracking-[0.2em] text-gold;
+  }
+}
+
+/* Subtle scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d4c8b8;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8d6b3f;
+}
