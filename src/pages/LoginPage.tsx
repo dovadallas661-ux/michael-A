@@ -188,16 +188,14 @@ export function LoginPage() {
             table.
           </p>
 
-          {STOREFRONT_URL && (
-            <a
-              href={STOREFRONT_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-8 inline-flex items-center gap-1.5 border-b border-gold/40 pb-0.5 text-[11px] font-medium uppercase tracking-[0.08em] text-gold transition hover:border-gold hover:text-ink"
-            >
-              View customer storefront <ArrowUpRight className="size-3.5" />
-            </a>
-          )}
+          <a
+            href={STOREFRONT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-8 inline-flex items-center gap-1.5 border-b border-gold/40 pb-0.5 text-[11px] font-medium uppercase tracking-[0.08em] text-gold transition hover:border-gold hover:text-ink"
+          >
+            Visit Storefront <ArrowUpRight className="size-3.5" />
+          </a>
         </div>
       </div>
     </div>

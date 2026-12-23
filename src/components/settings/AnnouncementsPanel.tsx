@@ -73,7 +73,7 @@ export function AnnouncementsPanel() {
       }
       const result = editing
         ? await supabase.from('announcements').update(payload).eq('id', editing.id)
-        : await supabase.from('announcements').insert(payload)
+        : await supabase.from('announcements').insert({ id: crypto.randomUUID(), ...payload })
       if (result.error) throw result.error
       toast.success(editing ? 'Announcement updated.' : 'Announcement created.')
       setFormOpen(false)

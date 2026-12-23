@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Save } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { FormField, ToggleField } from '../ui/FormField'
@@ -42,6 +42,7 @@ export function ProductForm({ productId }: { productId?: string }) {
   const [error, setError] = useState<string | null>(null)
   const [thumbnail, setThumbnail] = useState<string | null>(null)
   const navigate = useNavigate()
+  const location = useLocation()
   const toast = useToastStore()
 
   useEffect(() => {
@@ -98,6 +99,12 @@ export function ProductForm({ productId }: { productId?: string }) {
       active = false
     }
   }, [productId])
+
+  useEffect(() => {
+    if (!loading && location.hash === '#media') {
+      document.getElementById('media')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [location.hash, loading, productId])
 
   const refreshThumbnail = async () => {
     if (!productId) return
@@ -159,7 +166,7 @@ export function ProductForm({ productId }: { productId?: string }) {
       } else {
         const { data, error: insertError } = await supabase
           .from('products')
-          .insert(payload)
+          .insert({ id: crypto.randomUUID(), ...payload })
           .select('id')
           .single()
         if (insertError) throw insertError

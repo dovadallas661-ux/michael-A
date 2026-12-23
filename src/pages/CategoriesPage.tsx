@@ -121,9 +121,20 @@ export function CategoriesPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return
-    await permanentlyDeleteCategory(deleteTarget)
-    toast.success(`"${deleteTarget.name}" permanently deleted.`)
-    await load()
+    try {
+      await permanentlyDeleteCategory(deleteTarget)
+      toast.success(`"${deleteTarget.name}" permanently deleted.`)
+      await load()
+    } catch (err) {
+      const blocked = err as CategoryDeleteBlockedError
+      if (blocked?.blockedBy?.length) {
+        setBlockedModal({ category: deleteTarget, products: blocked.blockedBy })
+      } else {
+        toast.error(getErrorMessage(err, 'Could not permanently delete category.'))
+      }
+    } finally {
+      setDeleteTarget(null)
+    }
   }
 
   return (
@@ -299,14 +310,7 @@ export function CategoriesPage() {
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
-        onError={(err) => {
-          const blocked = err as CategoryDeleteBlockedError
-          if (blocked?.blockedBy?.length && deleteTarget) {
-            setBlockedModal({ category: deleteTarget, products: blocked.blockedBy })
-          } else {
-            toast.error(getErrorMessage(err, 'Could not permanently delete category.'))
-          }
-        }}
+        onError={(err) => toast.error(getErrorMessage(err, 'Could not permanently delete category.'))}
         title={`Permanently delete "${deleteTarget?.name ?? ''}"?`}
         description="This cannot be undone. The category must have no referencing products, including archived products. Its cover image file will also be removed if unused elsewhere."
         confirmLabel="Permanently delete"

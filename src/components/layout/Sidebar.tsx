@@ -135,17 +135,16 @@ export function Sidebar({
         </nav>
 
         <div className="space-y-3 border-t border-line bg-ivory/40 px-5 py-5">
-          {STOREFRONT_URL && (
-            <a
-              href={STOREFRONT_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-between border border-line bg-white px-3 py-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-soft transition hover:border-gold/60 hover:text-ink"
-            >
-              <span>View storefront</span>
-              <ArrowUpRight className="size-4 text-gold" />
-            </a>
-          )}
+          <a
+            href={STOREFRONT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between border border-line bg-white px-3 py-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-soft transition hover:border-gold/60 hover:text-ink"
+            aria-label="Visit customer storefront (opens in a new tab)"
+          >
+            <span>Visit Storefront</span>
+            <ArrowUpRight className="size-4 text-gold" />
+          </a>
           <div className="border border-line bg-white px-3 py-2.5">
             <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-gold">
               Administrator

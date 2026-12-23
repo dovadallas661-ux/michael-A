@@ -102,22 +102,17 @@ export function HelpPage() {
               <Info className="size-4 text-gold" />
               <h2 className="text-sm font-semibold text-ink">Storefront link</h2>
             </div>
-            {STOREFRONT_URL ? (
-              <a
-                href={STOREFRONT_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 inline-block text-xs font-semibold text-gold hover:text-ink"
-              >
-                Open customer storefront →
-              </a>
-            ) : (
-              <p className="mt-2 text-xs leading-relaxed text-muted">
-                Set <code className="rounded bg-ivory px-1 font-mono text-[11px]">VITE_STOREFRONT_URL</code>{' '}
-                in <code className="rounded bg-ivory px-1 font-mono text-[11px]">.env.local</code>{' '}
-                to enable the storefront shortcut in the navigation.
-              </p>
-            )}
+            <a
+              href={STOREFRONT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-gold hover:text-ink"
+            >
+              Visit Storefront →
+            </a>
+            <p className="mt-2 text-[11px] leading-relaxed text-muted">
+              Opens the live customer website in a new tab.
+            </p>
             {settings?.email && (
               <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
                 Business contact:{' '}

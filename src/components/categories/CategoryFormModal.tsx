@@ -111,7 +111,11 @@ export function CategoryFormModal({
 
       const result = category
         ? await supabase.from('categories').update(payload).eq('id', category.id).select('id').single()
-        : await supabase.from('categories').insert(payload).select('id').single()
+        : await supabase
+            .from('categories')
+            .insert({ id: crypto.randomUUID(), ...payload })
+            .select('id')
+            .single()
 
       if (result.error) throw result.error
 

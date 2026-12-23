@@ -53,17 +53,18 @@ export function AdminLayout() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            {STOREFRONT_URL && (
-              <a
-                href={STOREFRONT_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="hidden items-center gap-1.5 border border-line bg-white px-3 py-2 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-soft transition hover:border-gold/60 hover:text-ink sm:inline-flex"
-              >
-                Storefront <ArrowUpRight className="size-3.5 text-gold" />
-              </a>
-            )}
+          <div className="flex items-center gap-3 sm:gap-4">
+            <a
+              href={STOREFRONT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Visit customer storefront (opens in a new tab)"
+              className="inline-flex items-center gap-1.5 border border-line bg-white px-2.5 py-2 text-[10px] font-medium uppercase tracking-[0.06em] text-ink-soft transition hover:border-gold/60 hover:text-ink sm:px-3 sm:text-[11px]"
+            >
+              <span className="hidden sm:inline">Visit Storefront</span>
+              <span className="sm:hidden">Storefront</span>
+              <ArrowUpRight className="size-3.5 text-gold" />
+            </a>
             <span className="hidden items-center gap-2 text-[11px] text-muted md:inline-flex">
               <span className="size-1.5 rounded-full bg-success" />
               Live Supabase

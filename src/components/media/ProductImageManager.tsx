@@ -46,6 +46,7 @@ export function ProductImageManager({
   const [staged, setStaged] = useState<StagedFile[]>([])
   const [uploading, setUploading] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [reordering, setReordering] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [altDrafts, setAltDrafts] = useState<Record<string, string>>({})
   const [dragIndex, setDragIndex] = useState<number | null>(null)
@@ -133,6 +134,7 @@ export function ProductImageManager({
       for (const item of staged) {
         const result = await uploadImage(item.file, `products/${productId}`)
         const { error: insertError } = await supabase.from('product_images').insert({
+          id: crypto.randomUUID(),
           product_id: productId,
           image_url: result.url,
           alt_text: item.altText.trim() || productName || null,
@@ -177,6 +179,8 @@ export function ProductImageManager({
   }
 
   const applyOrder = async (reordered: ProductImage[]) => {
+    if (reordering) return
+    setReordering(true)
     setImages(reordered)
     setError(null)
     try {
@@ -194,6 +198,8 @@ export function ProductImageManager({
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not reorder images.'))
       await load()
+    } finally {
+      setReordering(false)
     }
   }
 
@@ -454,7 +460,7 @@ export function ProductImageManager({
                     variant="ghost"
                     className="px-2"
                     aria-label="Move left"
-                    disabled={index === 0 || Boolean(busyId)}
+                    disabled={index === 0 || Boolean(busyId) || reordering}
                     icon={<ArrowLeft className="size-3.5" />}
                     onClick={() => move(index, -1)}
                   />
@@ -463,7 +469,7 @@ export function ProductImageManager({
                     variant="ghost"
                     className="px-2"
                     aria-label="Move right"
-                    disabled={index === images.length - 1 || Boolean(busyId)}
+                    disabled={index === images.length - 1 || Boolean(busyId) || reordering}
                     icon={<ArrowRight className="size-3.5" />}
                     onClick={() => move(index, 1)}
                   />
@@ -473,7 +479,7 @@ export function ProductImageManager({
                       variant="ghost"
                       className="px-2 text-[11px]"
                       icon={<Star className="size-3.5" />}
-                      disabled={Boolean(busyId)}
+                      disabled={Boolean(busyId) || reordering}
                       onClick={() => move(index, -index)}
                     >
                       Primary
