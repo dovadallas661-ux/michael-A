@@ -41,7 +41,7 @@ npm run lint     # Oxlint
 
 - `admin_users` — administrator authorisation
 - `categories` — independent categories and cover image URLs
-- `products` — catalogue entries (single active category per product)
+- `products` — catalogue entries (single active category per product). The admin form edits name, category and storefront placement flags; existing product record fields are preserved for compatibility.
 - `product_images` — image URLs, alt text and display order
 - `store_settings` — business details, social links, logo and appearance
 - `announcements` — top/bottom storefront messages

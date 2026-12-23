@@ -1,12 +1,6 @@
 export type PricingType = 'fixed' | 'negotiable'
 export type AnnouncementPlacement = 'top' | 'bottom'
 
-export type CustomisationOption = {
-  id: string
-  label: string
-  choices: string[]
-}
-
 export type Category = {
   id: string
   name: string
@@ -24,15 +18,15 @@ export type Product = {
   name: string
   slug: string
   category_id: string
-  summary: string
-  description: string
+  summary: string | null
+  description: string | null
   price: number | null
   pricing_type: PricingType
-  fabrics: string[]
-  colours: string[]
-  customisation: CustomisationOption[]
-  production: string
-  sizing: string
+  fabrics: string[] | null
+  colours: string[] | null
+  customisation: unknown[] | null
+  production: string | null
+  sizing: string | null
   featured: boolean
   popular: boolean
   is_archived: boolean
@@ -100,15 +94,6 @@ export type ProductFormValues = {
   name: string
   slug: string
   category_id: string
-  summary: string
-  description: string
-  price: string
-  pricing_type: PricingType
-  fabrics: string
-  colours: string
-  customisation: CustomisationOption[]
-  production: string
-  sizing: string
   featured: boolean
   popular: boolean
 }

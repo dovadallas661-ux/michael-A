@@ -17,7 +17,7 @@ import {
   restoreProduct,
 } from '../lib/actions'
 import { getErrorMessage } from '../lib/errors'
-import { formatDate, formatPrice } from '../lib/format'
+import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useToastStore } from '../store/toastStore'
 import { Badge } from '../components/ui/Badge'
@@ -41,8 +41,12 @@ export function ProductsPage() {
 
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState('')
-  const [featuredFilter, setFeaturedFilter] = useState<'all' | 'featured' | 'standard'>(
-    searchParams.get('featured') === 'true' ? 'featured' : 'all',
+  const [placementFilter, setPlacementFilter] = useState<'all' | 'featured' | 'new_arrivals'>(
+    searchParams.get('featured') === 'true'
+      ? 'featured'
+      : searchParams.get('popular') === 'true'
+        ? 'new_arrivals'
+        : 'all',
   )
   const [status, setStatus] = useState<'active' | 'archived' | 'all'>('active')
   const [page, setPage] = useState(1)
@@ -87,23 +91,22 @@ export function ProductsPage() {
     return products.filter((product) => {
       if (status !== 'all' && product.is_archived !== (status === 'archived')) return false
       if (categoryId && product.category_id !== categoryId) return false
-      if (featuredFilter === 'featured' && !product.featured) return false
-      if (featuredFilter === 'standard' && product.featured) return false
+      if (placementFilter === 'featured' && !product.featured) return false
+      if (placementFilter === 'new_arrivals' && !product.popular) return false
       if (
         term &&
         !product.name.toLowerCase().includes(term) &&
-        !product.slug.toLowerCase().includes(term) &&
-        !(product.summary ?? '').toLowerCase().includes(term)
+        !product.slug.toLowerCase().includes(term)
       ) {
         return false
       }
       return true
     })
-  }, [products, search, categoryId, featuredFilter, status])
+  }, [products, search, categoryId, placementFilter, status])
 
   useEffect(() => {
     setPage(1)
-  }, [search, categoryId, featuredFilter, status])
+  }, [search, categoryId, placementFilter, status])
 
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const nameById = useMemo(
@@ -120,11 +123,12 @@ export function ProductsPage() {
         .update({ [field]: nextValue })
         .eq('id', product.id)
       if (updateError) throw updateError
-      toast.success(`${product.name}: ${field} ${nextValue ? 'enabled' : 'disabled'}.`)
+      const label = field === 'featured' ? 'Featured' : 'New Arrivals'
+      toast.success(`${product.name}: ${label} ${nextValue ? 'enabled' : 'disabled'}.`)
       await load()
       setDetail((prev) => (prev?.id === product.id ? { ...prev, [field]: nextValue } : prev))
     } catch (err) {
-      toast.error(getErrorMessage(err, `Could not update ${field} status.`))
+      toast.error(getErrorMessage(err, 'Could not update storefront placement.'))
     } finally {
       setBusyId(null)
     }
@@ -188,7 +192,7 @@ export function ProductsPage() {
       <PageHeader
         eyebrow="Catalogue"
         title="Products"
-        description="Create and maintain the products shown on the customer storefront, including pricing, flags and imagery."
+        description="Manage the visual catalogue: product name, image, category and storefront placement."
         actions={
           <Link to="/products/new">
             <Button icon={<Plus className="size-4" />}>New product</Button>
@@ -218,7 +222,7 @@ export function ProductsPage() {
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted/70" />
               <input
                 className="mfh-input pl-9"
-                placeholder="Search name, slug, summary…"
+                placeholder="Search name or slug…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="Search products"
@@ -238,16 +242,16 @@ export function ProductsPage() {
               ))}
             </select>
             <select
-              className="mfh-input lg:w-40"
-              value={featuredFilter}
+              className="mfh-input lg:w-44"
+              value={placementFilter}
               onChange={(e) =>
-                setFeaturedFilter(e.target.value as 'all' | 'featured' | 'standard')
+                setPlacementFilter(e.target.value as 'all' | 'featured' | 'new_arrivals')
               }
-              aria-label="Filter featured products"
+              aria-label="Filter by storefront placement"
             >
-              <option value="all">All featured</option>
-              <option value="featured">Featured only</option>
-              <option value="standard">Not featured</option>
+              <option value="all">All placements</option>
+              <option value="featured">Featured</option>
+              <option value="new_arrivals">New arrivals</option>
             </select>
           </div>
         </div>
@@ -284,8 +288,7 @@ export function ProductsPage() {
                   <tr>
                     <th className="px-5 py-3 font-semibold">Product</th>
                     <th className="px-5 py-3 font-semibold">Category</th>
-                    <th className="px-5 py-3 font-semibold">Price</th>
-                    <th className="px-5 py-3 font-semibold">Flags</th>
+                    <th className="px-5 py-3 font-semibold">Placement</th>
                     <th className="px-5 py-3 font-semibold">Created</th>
                     <th className="px-5 py-3 text-right font-semibold">Actions</th>
                   </tr>
@@ -324,31 +327,33 @@ export function ProductsPage() {
                             </span>
                           )}
                         </td>
-                        <td className="px-5 py-3 text-ink-soft">
-                          {formatPrice(product.price, product.pricing_type)}
-                        </td>
                         <td className="px-5 py-3">
-                          <div className="flex items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => void toggleFlag(product, 'featured')}
                               disabled={busyId === product.id}
-                              title={product.featured ? 'Remove featured flag' : 'Mark as featured'}
-                              aria-label={product.featured ? 'Remove featured flag' : 'Mark as featured'}
-                              className={`rounded-sm border p-1.5 transition ${product.featured ? 'border-gold/40 bg-gold-light text-gold' : 'border-line bg-white text-muted/50 hover:text-gold'}`}
+                              title={product.featured ? 'Remove from Featured' : 'Add to Featured'}
+                              aria-label={product.featured ? 'Remove from Featured' : 'Add to Featured'}
+                              className={`inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-[11px] font-medium transition ${product.featured ? 'border-gold/40 bg-gold-light text-gold' : 'border-line bg-white text-muted/70 hover:text-gold'}`}
                             >
-                              <Star className={`size-3.5 ${product.featured ? 'fill-current' : ''}`} />
+                              <Star className={`size-3 ${product.featured ? 'fill-current' : ''}`} />
+                              Featured
                             </button>
                             <button
                               type="button"
                               onClick={() => void toggleFlag(product, 'popular')}
                               disabled={busyId === product.id}
-                              title={product.popular ? 'Remove popular flag' : 'Mark as popular'}
-                              aria-label={product.popular ? 'Remove popular flag' : 'Mark as popular'}
-                              className={`rounded-sm border p-1.5 transition ${product.popular ? 'border-ink/20 bg-ivory text-ink' : 'border-line bg-white text-muted/50 hover:text-ink'}`}
+                              title={product.popular ? 'Remove from New Arrivals' : 'Add to New Arrivals'}
+                              aria-label={product.popular ? 'Remove from New Arrivals' : 'Add to New Arrivals'}
+                              className={`inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-[11px] font-medium transition ${product.popular ? 'border-ink/20 bg-ivory text-ink' : 'border-line bg-white text-muted/70 hover:text-ink'}`}
                             >
-                              <Flame className={`size-3.5 ${product.popular ? 'fill-current' : ''}`} />
+                              <Flame className={`size-3 ${product.popular ? 'fill-current' : ''}`} />
+                              New arrival
                             </button>
+                            {!product.featured && !product.popular && !product.is_archived && (
+                              <span className="text-[11px] text-muted">Catalogue</span>
+                            )}
                             {product.is_archived && <Badge tone="warning">Archived</Badge>}
                           </div>
                         </td>
@@ -492,14 +497,10 @@ export function ProductsPage() {
                 <div className="flex flex-wrap gap-1.5">
                   {detail.is_archived && <Badge tone="warning">Archived</Badge>}
                   {detail.featured && <Badge tone="gold">Featured</Badge>}
-                  {detail.popular && <Badge tone="neutral">Popular</Badge>}
-                  <Badge tone="neutral">{detail.pricing_type}</Badge>
+                  {detail.popular && <Badge tone="neutral">New arrival</Badge>}
+                  {!detail.featured && !detail.popular && <Badge tone="neutral">Catalogue</Badge>}
                 </div>
-                <p className="font-display text-2xl font-semibold text-ink">
-                  {formatPrice(detail.price, detail.pricing_type)}
-                </p>
-                <p className="text-ink-soft">{detail.summary}</p>
-                <p className="leading-relaxed text-muted">{detail.description}</p>
+                <p className="text-xs text-muted">Storefront placement is controlled by the Featured and New Arrivals flags.</p>
                 <dl className="grid grid-cols-2 gap-2 border-t border-line pt-3 text-xs">
                   <div>
                     <dt className="text-muted">Category</dt>
@@ -524,27 +525,6 @@ export function ProductsPage() {
                 </dl>
               </div>
             </div>
-
-            <div className="grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
-              <InfoBlock label="Fabrics" value={detail.fabrics?.join(', ')} />
-              <InfoBlock label="Colours" value={detail.colours?.join(', ')} />
-              <InfoBlock label="Production" value={detail.production} />
-              <InfoBlock label="Sizing" value={detail.sizing} />
-            </div>
-
-            {detail.customisation?.length > 0 && (
-              <div className="border-t border-line pt-4">
-                <p className="mfh-label">Customisation options</p>
-                <ul className="space-y-1.5">
-                  {detail.customisation.map((opt, i) => (
-                    <li key={`${opt.id}-${i}`} className="text-xs text-ink-soft">
-                      <strong className="font-semibold text-ink">{opt.label}:</strong>{' '}
-                      {opt.choices.join(', ') || '—'}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
         )}
       </Modal>
@@ -552,11 +532,3 @@ export function ProductsPage() {
   )
 }
 
-function InfoBlock({ label, value }: { label: string; value?: string | null }) {
-  return (
-    <div className="rounded-sm border border-line bg-ivory/50 p-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</p>
-      <p className="mt-1 text-xs leading-relaxed text-ink-soft">{value || '—'}</p>
-    </div>
-  )
-}

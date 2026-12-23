@@ -229,7 +229,7 @@ export function DashboardPage() {
                         <td className="px-5 py-3">
                           <div className="flex flex-wrap gap-1">
                             {product.featured && <Badge tone="gold">Featured</Badge>}
-                            {product.popular && <Badge tone="neutral">Popular</Badge>}
+                            {product.popular && <Badge tone="neutral">New arrival</Badge>}
                             {!product.featured && !product.popular && (
                               <span className="text-muted">—</span>
                             )}

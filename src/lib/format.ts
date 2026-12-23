@@ -1,5 +1,6 @@
 import type { PricingType } from './types'
 
+// Kept for compatibility with existing product records; not shown in the simplified admin forms.
 export function formatPrice(price: number | null, pricingType: PricingType = 'fixed'): string {
   if (price === null || price === undefined || Number.isNaN(price)) {
     return pricingType === 'negotiable' ? 'Negotiable' : '—'

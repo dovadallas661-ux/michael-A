@@ -50,7 +50,7 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Product
   }
   if (filters.search?.trim()) {
     const term = escapeOrValue(filters.search.trim())
-    query = query.or(`name.ilike.%${term}%,slug.ilike.%${term}%,summary.ilike.%${term}%`)
+    query = query.or(`name.ilike.%${term}%,slug.ilike.%${term}%`)
   }
 
   const column = filters.orderBy ?? 'created_at'

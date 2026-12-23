@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, Save } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { FormField, ToggleField } from '../ui/FormField'
 import { Badge } from '../ui/Badge'
@@ -12,26 +12,12 @@ import { isValidSlug, sanitizeSlugInput, slugify } from '../../lib/slug'
 import { supabase } from '../../lib/supabase'
 import { useToastStore } from '../../store/toastStore'
 import { formatDate } from '../../lib/format'
-import type {
-  Category,
-  CustomisationOption,
-  ProductFormValues,
-  ProductWithCategory,
-} from '../../lib/types'
+import type { Category, ProductFormValues, ProductWithCategory } from '../../lib/types'
 
 const emptyValues: ProductFormValues = {
   name: '',
   slug: '',
   category_id: '',
-  summary: '',
-  description: '',
-  price: '',
-  pricing_type: 'fixed',
-  fabrics: '',
-  colours: '',
-  customisation: [],
-  production: '',
-  sizing: '',
   featured: false,
   popular: false,
 }
@@ -41,25 +27,9 @@ function toFormValues(product: ProductWithCategory): ProductFormValues {
     name: product.name,
     slug: product.slug,
     category_id: product.category_id,
-    summary: product.summary ?? '',
-    description: product.description ?? '',
-    price: product.price === null ? '' : String(product.price),
-    pricing_type: product.pricing_type,
-    fabrics: Array.isArray(product.fabrics) ? product.fabrics.join(', ') : '',
-    colours: Array.isArray(product.colours) ? product.colours.join(', ') : '',
-    customisation: Array.isArray(product.customisation) ? product.customisation : [],
-    production: product.production ?? '',
-    sizing: product.sizing ?? '',
     featured: product.featured,
     popular: product.popular,
   }
-}
-
-function parseList(value: string): string[] {
-  return value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
 }
 
 export function ProductForm({ productId }: { productId?: string }) {
@@ -139,17 +109,6 @@ export function ProductForm({ productId }: { productId?: string }) {
     setValues((prev) => ({ ...prev, [key]: value }))
   }
 
-  const updateCustomisation = (
-    index: number,
-    patch: Partial<CustomisationOption>,
-  ) => {
-    setValues((prev) => ({
-      ...prev,
-      customisation: prev.customisation.map((opt, i) =>
-        i === index ? { ...opt, ...patch } : opt,
-      ),
-    }))
-  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -157,29 +116,14 @@ export function ProductForm({ productId }: { productId?: string }) {
 
     const name = values.name.trim()
     const slug = slugify(values.slug.trim())
-    const summary = values.summary.trim()
-    const description = values.description.trim()
 
     if (!name) return setError('Product name is required.')
     if (!slug || !isValidSlug(slug)) {
       return setError('Use a URL-safe slug (lowercase letters, numbers and hyphens).')
     }
-    if (!values.category_id) return setError('Select an active category.')
-    if (!summary) return setError('A short summary is required.')
-    if (!description) return setError('A full description is required.')
+    if (!values.category_id) return setError('Select a category.')
     if (!categories.some((c) => c.id === values.category_id)) {
       return setError('The selected category is not active. Choose an active category.')
-    }
-
-    let price: number | null = null
-    if (values.price.trim()) {
-      const parsed = Number(values.price)
-      if (!Number.isFinite(parsed) || parsed < 0) {
-        return setError('Price must be a non-negative number.')
-      }
-      price = Math.round(parsed * 100) / 100
-    } else if (values.pricing_type === 'fixed') {
-      return setError('Enter a price for fixed pricing, or switch pricing type to negotiable.')
     }
 
     const duplicate = await supabase
@@ -191,25 +135,12 @@ export function ProductForm({ productId }: { productId?: string }) {
     if (duplicate.error) return setError(getErrorMessage(duplicate.error))
     if (duplicate.data) return setError('Another product already uses this slug.')
 
+    // Only fields managed by this admin form are written. Existing record fields
+    // (description/material/production/sizing/price data, etc.) are preserved.
     const payload = {
       name,
       slug,
       category_id: values.category_id,
-      summary,
-      description,
-      price,
-      pricing_type: values.pricing_type,
-      fabrics: parseList(values.fabrics),
-      colours: parseList(values.colours),
-      customisation: values.customisation
-        .filter((opt) => opt.label.trim())
-        .map((opt) => ({
-          id: opt.id.trim() || slugify(opt.label) || crypto.randomUUID().slice(0, 8),
-          label: opt.label.trim(),
-          choices: opt.choices.map((choice) => choice.trim()).filter(Boolean),
-        })),
-      production: values.production.trim(),
-      sizing: values.sizing.trim(),
       featured: values.featured,
       popular: values.popular,
     }
@@ -285,9 +216,9 @@ export function ProductForm({ productId }: { productId?: string }) {
         )}
 
         <section className="mfh-card p-5 sm:p-6">
-          <h2 className="mfh-subheading">Core details</h2>
+          <h2 className="mfh-subheading">Product details</h2>
           <p className="mt-1 text-xs text-muted">
-            These fields are used directly by the customer storefront catalogue.
+            Add the product name, choose its category, and set where it should appear on the storefront.
           </p>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -309,7 +240,7 @@ export function ProductForm({ productId }: { productId?: string }) {
               label="Slug"
               htmlFor="product-slug"
               required
-              hint="URL-safe identifier. Auto-generated from the name."
+              hint="URL-safe identifier used internally. Auto-generated from the name."
             >
               <input
                 id="product-slug"
@@ -323,203 +254,45 @@ export function ProductForm({ productId }: { productId?: string }) {
               />
             </FormField>
 
-            <FormField label="Category" htmlFor="product-category" required hint="Only active categories can be assigned.">
-              <select
-                id="product-category"
-                className="mfh-input"
-                value={values.category_id}
-                onChange={(e) => setField('category_id', e.target.value)}
-              >
-                <option value="">Select a category…</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-
-            <div className="grid grid-cols-2 gap-3">
-              <FormField label="Pricing type" htmlFor="product-pricing-type" required>
+            <div className="sm:col-span-2">
+              <FormField label="Category" htmlFor="product-category" required hint="Choose an active category.">
                 <select
-                  id="product-pricing-type"
+                  id="product-category"
                   className="mfh-input"
-                  value={values.pricing_type}
-                  onChange={(e) =>
-                    setField('pricing_type', e.target.value as 'fixed' | 'negotiable')
-                  }
+                  value={values.category_id}
+                  onChange={(e) => setField('category_id', e.target.value)}
                 >
-                  <option value="fixed">Fixed</option>
-                  <option value="negotiable">Negotiable</option>
+                  <option value="">Select a category…</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
                 </select>
               </FormField>
-              <FormField
-                label="Price (NGN)"
-                htmlFor="product-price"
-                required={values.pricing_type === 'fixed'}
-              >
-                <input
-                  id="product-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  className="mfh-input"
-                  value={values.price}
-                  onChange={(e) => setField('price', e.target.value)}
-                  placeholder={values.pricing_type === 'fixed' ? '0.00' : 'Optional'}
-                />
-              </FormField>
             </div>
-          </div>
-
-          <div className="mt-4 grid gap-4">
-            <FormField label="Summary" htmlFor="product-summary" required>
-              <input
-                id="product-summary"
-                className="mfh-input"
-                value={values.summary}
-                onChange={(e) => setField('summary', e.target.value)}
-                placeholder="One-line description shown in product listings"
-                maxLength={300}
-              />
-            </FormField>
-            <FormField label="Description" htmlFor="product-description" required>
-              <textarea
-                id="product-description"
-                className="mfh-input min-h-[120px] resize-y"
-                value={values.description}
-                onChange={(e) => setField('description', e.target.value)}
-                placeholder="Full description of the design, cut and occasion"
-              />
-            </FormField>
-          </div>
-
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <ToggleField
-              label="Featured product"
-              description="Highlighted in the storefront featured selection."
-              checked={values.featured}
-              onChange={(checked) => setField('featured', checked)}
-            />
-            <ToggleField
-              label="Popular product"
-              description="Marked as a popular choice in the catalogue."
-              checked={values.popular}
-              onChange={(checked) => setField('popular', checked)}
-            />
           </div>
         </section>
 
         <section className="mfh-card p-5 sm:p-6">
-          <h2 className="mfh-subheading">Materials & production</h2>
+          <h2 className="mfh-subheading">Storefront placement</h2>
           <p className="mt-1 text-xs text-muted">
-            Separate multiple entries with commas. Leave blank if not applicable.
+            Control where this product appears. It is always part of the general catalogue; use these options for extra storefront sections.
           </p>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <FormField label="Fabrics" htmlFor="product-fabrics" hint="e.g. Cotton, Linen, Brocade">
-              <input
-                id="product-fabrics"
-                className="mfh-input"
-                value={values.fabrics}
-                onChange={(e) => setField('fabrics', e.target.value)}
-                placeholder="Cotton, Linen"
-              />
-            </FormField>
-            <FormField label="Colours" htmlFor="product-colours" hint="e.g. Ivory, Black, Gold">
-              <input
-                id="product-colours"
-                className="mfh-input"
-                value={values.colours}
-                onChange={(e) => setField('colours', e.target.value)}
-                placeholder="Ivory, Black"
-              />
-            </FormField>
-          </div>
-
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <FormField label="Production information" htmlFor="product-production">
-              <textarea
-                id="product-production"
-                className="mfh-input min-h-[88px] resize-y"
-                value={values.production}
-                onChange={(e) => setField('production', e.target.value)}
-                placeholder="Made to order, lead time, care notes"
-              />
-            </FormField>
-            <FormField label="Sizing information" htmlFor="product-sizing">
-              <textarea
-                id="product-sizing"
-                className="mfh-input min-h-[88px] resize-y"
-                value={values.sizing}
-                onChange={(e) => setField('sizing', e.target.value)}
-                placeholder="Available sizes, measurement guidance"
-              />
-            </FormField>
-          </div>
-
-          <div className="mt-5 border-t border-line pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-semibold text-ink">Customisation options</h3>
-                <p className="text-xs text-muted">
-                  Define option groups and comma-separated choices.
-                </p>
-              </div>
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<Plus className="size-3.5" />}
-                onClick={() =>
-                  setField('customisation', [
-                    ...values.customisation,
-                    { id: crypto.randomUUID().slice(0, 8), label: '', choices: [] },
-                  ])
-                }
-              >
-                Add option
-              </Button>
-            </div>
-
-            {values.customisation.length > 0 && (
-              <div className="mt-4 space-y-3">
-                {values.customisation.map((option, index) => (
-                  <div
-                    key={option.id}
-                    className="grid gap-3 rounded-sm border border-line bg-ivory/50 p-3 sm:grid-cols-[1fr_1.5fr_auto]"
-                  >
-                    <input
-                      className="mfh-input"
-                      value={option.label}
-                      onChange={(e) => updateCustomisation(index, { label: e.target.value })}
-                      placeholder="Option label (e.g. Sleeve style)"
-                      aria-label={`Customisation option ${index + 1} label`}
-                    />
-                    <input
-                      className="mfh-input"
-                      value={option.choices.join(', ')}
-                      onChange={(e) =>
-                        updateCustomisation(index, { choices: parseList(e.target.value) })
-                      }
-                      placeholder="Choices, separated by commas"
-                      aria-label={`Customisation option ${index + 1} choices`}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Remove customisation option ${index + 1}`}
-                      icon={<Trash2 className="size-4 text-danger" />}
-                      onClick={() =>
-                        setValues((prev) => ({
-                          ...prev,
-                          customisation: prev.customisation.filter((_, i) => i !== index),
-                        }))
-                      }
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
+            <ToggleField
+              label="Featured products"
+              description="Show this product in the Featured Products section."
+              checked={values.featured}
+              onChange={(checked) => setField('featured', checked)}
+            />
+            <ToggleField
+              label="New arrivals"
+              description="Show this product in the New Arrivals section."
+              checked={values.popular}
+              onChange={(checked) => setField('popular', checked)}
+            />
           </div>
         </section>
 

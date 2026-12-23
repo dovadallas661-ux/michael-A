@@ -14,7 +14,7 @@ const guides = [
   {
     icon: BookOpen,
     title: 'Products',
-    body: 'Every product belongs to exactly one active category. Set pricing (fixed or negotiable), summary, description, fabrics, colours, customisation groups, production and sizing details. Featured and popular flags can be toggled directly from the product list.',
+    body: 'Add a product by uploading its image, entering a name, assigning an active category, and choosing storefront placement (Featured Products, New Arrivals, or general catalogue). You can also toggle placement from the product list.',
   },
   {
     icon: Images,
